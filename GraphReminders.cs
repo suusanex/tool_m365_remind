@@ -16,6 +16,8 @@ public enum RepeatKind
 
 public sealed record ReminderListItem(string Id, string Text, string WhenText, string RepeatText);
 
+public readonly record struct TokyoClock(DateTime Date, TimeSpan Time);
+
 public static class ReminderGraph
 {
     public const string SubjectPrefix = "[R] ";
@@ -31,9 +33,9 @@ public static class ReminderGraph
     public static string BuildEventJson(string message, DateTime wallClock, RepeatKind repeat, DateTime nowTokyo)
     {
         var subject = NormalizeSubject(message);
-        if (repeat == RepeatKind.None && wallClock < nowTokyo.AddMinutes(-1))
+        if (repeat == RepeatKind.None && wallClock < CurrentMinute(nowTokyo))
         {
-            throw new InvalidOperationException("単発の通知は、現在（東京）より過去の時刻には登録できない。");
+            throw new InvalidOperationException("単発の通知は、東京の現在の分より前には登録できない。");
         }
 
         using var stream = new MemoryStream();
@@ -96,6 +98,29 @@ public static class ReminderGraph
     {
         var zone = TimeZoneInfo.FindSystemTimeZoneById(TimeZoneId);
         return TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, zone);
+    }
+
+    public static DateTime CurrentMinute(DateTime nowTokyo) =>
+        new(nowTokyo.Year, nowTokyo.Month, nowTokyo.Day, nowTokyo.Hour, nowTokyo.Minute, 0, DateTimeKind.Unspecified);
+
+    public static TokyoClock InitialClock(DateTime nowTokyo)
+    {
+        var minutes = (int)Math.Ceiling(nowTokyo.TimeOfDay.TotalMinutes);
+        var day = nowTokyo.Date;
+        if (minutes >= 24 * 60)
+        {
+            day = day.AddDays(1);
+            minutes = 0;
+        }
+
+        return new TokyoClock(day, TimeSpan.FromMinutes(minutes));
+    }
+
+    public static DateTimeOffset TokyoDate(DateTime day)
+    {
+        var zone = TimeZoneInfo.FindSystemTimeZoneById(TimeZoneId);
+        var unspecified = DateTime.SpecifyKind(day.Date, DateTimeKind.Unspecified);
+        return new DateTimeOffset(unspecified, zone.GetUtcOffset(unspecified));
     }
 
     static string NormalizeSubject(string message)
@@ -361,7 +386,7 @@ public sealed class ReminderClient
 
         var app = PublicClientApplicationBuilder.Create(clientId.Trim())
             .WithAuthority(AzureCloudInstance.AzurePublic, AadAuthorityAudience.AzureAdMultipleOrgs)
-            .WithDefaultRedirectUri()
+            .WithRedirectUri("https://login.microsoftonline.com/common/oauth2/nativeclient")
             .Build();
         AttachCache(app);
 

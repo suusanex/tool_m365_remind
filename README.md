@@ -15,7 +15,7 @@ dotnet run --file App.cs -a x64
 初回だけ、Entra に公開クライアントを作る。
 
 1. アプリの登録を作り、サポートアカウントは組織アカウントにする。
-2. リダイレクトURIはパブリッククライアントの `https://login.microsoftonline.com/common/oauth2/nativeclient`。
+2. リダイレクトURIはパブリッククライアントの `https://login.microsoftonline.com/common/oauth2/nativeclient`。アプリも同じURIを指定している。
 3. 委任されたアクセス許可 `Calendars.ReadWrite` を付ける。管理者の同意が要るテナントでは、情シスに同意を頼む。
 4. アプリケーション（クライアント）IDをアプリの欄へ貼り、サインインする。
 
@@ -27,7 +27,7 @@ dotnet run --file App.cs -a x64
 
 一覧と削除は、その印の付いた予定だけが対象。繰り返しはシリーズ1件として表示し、削除するとシリーズ全体が消える。
 
-単発で現在より過去の時刻は登録できない。
+単発は、東京の現在の分より前には登録できない。今の分は登録できる。日付と時刻の初期値は東京時間で、分の切り上げが日付をまたぐときは翌日になる。
 
 ## 確認
 

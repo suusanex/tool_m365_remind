@@ -18,25 +18,16 @@ sealed class ReminderApp : Component
 {
     static readonly string[] RepeatLabels = ["なし", "毎日", "平日", "毎週", "毎月"];
     static readonly IReadOnlyList<ReminderListItem> NoItems = [];
-
-    static TimeSpan InitialTime()
-    {
-        var minutes = (int)Math.Ceiling(ReminderGraph.TokyoNow().TimeOfDay.TotalMinutes);
-        if (minutes >= 24 * 60)
-        {
-            minutes = 0;
-        }
-
-        return TimeSpan.FromMinutes(minutes);
-    }
+    static readonly object[] MountOnce = [];
 
     public override Element Render()
     {
         var client = UseRef(new ReminderClient());
         var (clientId, setClientId) = UseState(client.Current.LoadClientId());
         var (message, setMessage) = UseState("");
-        var (date, setDate) = UseState(DateTimeOffset.Now);
-        var (time, setTime) = UseState(InitialTime());
+        var initialClock = ReminderGraph.InitialClock(ReminderGraph.TokyoNow());
+        var (date, setDate) = UseState(ReminderGraph.TokyoDate(initialClock.Date));
+        var (time, setTime) = UseState(initialClock.Time);
         var (repeatIndex, setRepeatIndex) = UseState(0);
         var (items, setItems) = UseState(NoItems, true);
         var (error, setError) = UseState<string?>("", true);
@@ -51,7 +42,7 @@ sealed class ReminderApp : Component
             }
 
             return () => { };
-        });
+        }, MountOnce);
 
         return ScrollView(VStack(12,
             Heading("リマインダー"),
