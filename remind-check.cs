@@ -37,6 +37,13 @@ Require(monthly.Contains("\"dayOfMonth\":6", StringComparison.Ordinal), "day of 
 
 ExpectThrow(() => ReminderGraph.BuildEventJson("  ", future, RepeatKind.None, now));
 ExpectThrow(() => ReminderGraph.BuildEventJson("遅れた", now.AddHours(-2), RepeatKind.None, now));
+ExpectThrow(() => ReminderGraph.BuildEventJson("前の分", new DateTime(2026, 12, 5, 11, 59, 0), RepeatKind.None, new DateTime(2026, 12, 5, 12, 0, 10)));
+var currentMinute = ReminderGraph.BuildEventJson("今", new DateTime(2026, 12, 5, 12, 0, 0), RepeatKind.None, new DateTime(2026, 12, 5, 12, 0, 40));
+Require(currentMinute.Contains("2026-12-05T12:00:00", StringComparison.Ordinal), "current minute allowed");
+var rolled = ReminderGraph.InitialClock(new DateTime(2026, 12, 5, 23, 59, 30));
+Require(rolled.Date == new DateTime(2026, 12, 6) && rolled.Time == TimeSpan.Zero, "midnight rolls the date");
+var sameMinute = ReminderGraph.InitialClock(new DateTime(2026, 12, 5, 23, 59, 0));
+Require(sameMinute.Date == new DateTime(2026, 12, 5) && sameMinute.Time == new TimeSpan(23, 59, 0), "exact minute stays");
 var pastSeries = ReminderGraph.BuildEventJson("遅れた繰り返し", now.AddHours(-2), RepeatKind.Daily, now);
 Require(pastSeries.Contains("\"type\":\"daily\"", StringComparison.Ordinal), "past series allowed");
 
